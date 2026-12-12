@@ -7,7 +7,7 @@
 
 extern SInput s_input;
 
-#define FRAME_LENGTH 35
+#define FRAME_LENGTH 38
 static char rx_buf[FRAME_LENGTH];
 static size_t rx_pos = 0;
 static bool line_ready = false;
@@ -73,7 +73,7 @@ static void serialParse() {
     }
 
     if (checksumCalculated != checksumReceived) {
-        serial_printf(pc, "[UART] Checksum mismatch: received %02X, calculated %02X\n", checksumReceived, checksumCalculated);
+        serial_printf(pc, "[UART] Checksum mismatch. Update the firmware and the proxy\n");
         return;
     }
 
@@ -160,7 +160,7 @@ static void serialParse() {
     s_input.light_tc_disabled  = flags & (1UL << 30);
     s_input.light_esc_disabled = flags & (1UL << 31);
 
-    uint8_t flagsExt = p[idx++];
+    uint32_t flagsExt = parse_u32(&p[idx]); idx += 4;
     s_input.yellow_triangle  = flagsExt & (1UL << 0);
     s_input.red_triangle     = flagsExt & (1UL << 1);
     s_input.gear_issue       = flagsExt & (1UL << 2);
@@ -173,7 +173,7 @@ static void serialParse() {
     s_input.fuel_injection   = parse_u16(&p[idx]); idx += 2;
     s_input.custom_light     = parse_u16(&p[idx]); idx += 2;
     s_input.custom_light_on  = p[idx++] != 0;
-    uint8_t gearMode         = p[idx++];
+    uint8_t gearMode         = p[idx++] & 0x0F; // high nibble is the drive mode
     s_input.cruise.speed     = parse_u16(&p[idx]); idx += 2;
 
     uint8_t cruiseMode       = p[idx++];
@@ -189,7 +189,7 @@ static void serialParse() {
     s_input.ambient_temp = parse_u16(&p[idx]); idx += 2;
 
     // Gear logic
-    if (gearMode == 'P') {
+    if (gearMode == GEAR_EXT_PARK) {
         s_input.explicitGear = NONE;
         s_input.currentGear = PARK;
         s_input.mode = NORMAL;
@@ -201,14 +201,14 @@ static void serialParse() {
         s_input.explicitGear = NONE;
         s_input.currentGear = REVERSE;
         s_input.mode = NORMAL;
-    } else if (gearMode == 'A') {
+    } else if (gearMode == GEAR_EXT_AUTOMATIC) {
         s_input.explicitGear = NONE;
         s_input.currentGear = DRIVE;
         s_input.mode = NORMAL;
     } else {
         s_input.explicitGear = (GEAR_MANUAL)(min(gear - 1, NUMBER_OF_GEARS));
         s_input.currentGear = DRIVE;
-        s_input.mode = (gearMode == 'S') ? SPORT : NORMAL;
+        s_input.mode = (gearMode == GEAR_EXT_SPORT) ? SPORT : NORMAL;
     }
 
 #ifdef LED_BUILTIN

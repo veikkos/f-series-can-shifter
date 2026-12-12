@@ -101,11 +101,11 @@ static int g_manualGear = 1;  // 1..NUMBER_OF_GEARS
 static bool g_connected = true;
 
 // --- Binary telemetry frame ----------------------------------------------
-// The simulator speaks the genuine 35-byte serial protocol so serial_binary.cpp
+// The simulator speaks the genuine 38-byte serial protocol so serial_binary.cpp
 // decodes it exactly as it would on real hardware. Only the fields that drive
 // the shifter (gear, gear extension, low beam) are modelled; the rest are left
 // at sane idle values.
-#define FRAME_LENGTH 35
+#define FRAME_LENGTH 38
 
 static void putU16(uint8_t* p, uint16_t v) {
     p[0] = (uint8_t)(v & 0xFF);
@@ -118,18 +118,18 @@ static void putU16(uint8_t* p, uint16_t v) {
 // manual gear / mode (see its gear logic).
 static void feedGame() {
     uint8_t gear = NEUTRAL;   // byte 11: 0 = R, 1 = N, 2+ = forward gears
-    char gearExt = 'N';       // byte 26: P/A/M/S/N
+    uint8_t gearExt = GEAR_EXT_NONE; // byte 29, low nibble
     switch (g_gearSel) {
-        case 0: gearExt = 'P'; break;                         // Park
-        case 1: gear = REVERSE; gearExt = 'N'; break;         // Reverse
-        case 2: gear = NEUTRAL; gearExt = 'N'; break;         // Neutral
-        case 3: gear = 2; gearExt = 'A'; break;               // Drive (automatic)
+        case 0: gearExt = GEAR_EXT_PARK; break;               // Park
+        case 1: gear = REVERSE; break;                        // Reverse
+        case 2: gear = NEUTRAL; break;                        // Neutral
+        case 3: gear = 2; gearExt = GEAR_EXT_AUTOMATIC; break; // Drive (automatic)
         default: {                                            // Drive (manual)
             int mg = g_manualGear;
             if (mg < 1) mg = 1;
             if (mg > NUMBER_OF_GEARS) mg = NUMBER_OF_GEARS;
             gear = (uint8_t)(mg + 1); // parser derives explicit gear = gear - 1
-            gearExt = g_sport ? 'S' : 'M';
+            gearExt = g_sport ? GEAR_EXT_SPORT : GEAR_EXT_SEMI_AUTOMATIC;
             break;
         }
     }
@@ -152,16 +152,16 @@ static void feedGame() {
     putU16(&f[16], (uint16_t)(showlights & 0xFFFF));
     f[18] = (uint8_t)((showlights >> 16) & 0xFF);
     f[19] = (uint8_t)((showlights >> 24) & 0xFF);
-    f[20] = 0;                   // showlights ext
-    putU16(&f[21], 0);           // fuel injection
-    putU16(&f[23], 0);           // custom light
-    f[25] = 0;                   // custom light on
-    f[26] = (uint8_t)gearExt;
-    putU16(&f[27], 0);           // cruise speed
-    f[29] = 0;                   // cruise status
-    f[30] = IG_ON;               // ignition
-    f[31] = 1;                   // engine running
-    putU16(&f[32], 200);         // ambient temp (20.0 C)
+    // f[20..23] showlights ext, left 0
+    putU16(&f[24], 0);           // fuel injection
+    putU16(&f[26], 0);           // custom light
+    f[28] = 0;                   // custom light on
+    f[29] = gearExt;             // gear mode, drive mode nibble left 0
+    putU16(&f[30], 0);           // cruise speed
+    f[32] = 0;                   // cruise status
+    f[33] = IG_ON;               // ignition
+    f[34] = 1;                   // engine running
+    putU16(&f[35], 200);         // ambient temp (20.0 C)
 
     uint8_t checksum = 0;
     for (int i = 1; i < FRAME_LENGTH - 1; i++) {

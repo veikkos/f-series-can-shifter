@@ -25,6 +25,15 @@ enum GEAR_MODE {
     SPORT
 };
 
+// Low nibble of the telemetry gear mode byte, the high nibble is the drive mode
+enum GEAR_EXTENSION : uint8_t {
+    GEAR_EXT_NONE = 0,
+    GEAR_EXT_AUTOMATIC,
+    GEAR_EXT_SEMI_AUTOMATIC,
+    GEAR_EXT_SPORT,
+    GEAR_EXT_PARK
+};
+
 enum IGNITION_STATE {
     IG_OFF = 0,
     IG_ACCESSORY = 1,

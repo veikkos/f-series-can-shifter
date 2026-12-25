@@ -101,11 +101,11 @@ static int g_manualGear = 1;  // 1..NUMBER_OF_GEARS
 static bool g_connected = true;
 
 // --- Binary telemetry frame ----------------------------------------------
-// The simulator speaks the genuine 38-byte serial protocol so serial_binary.cpp
+// The simulator speaks the genuine 40-byte serial protocol so serial_binary.cpp
 // decodes it exactly as it would on real hardware. Only the fields that drive
 // the shifter (gear, gear extension, low beam) are modelled; the rest are left
 // at sane idle values.
-#define FRAME_LENGTH 38
+#define FRAME_LENGTH 40
 
 static void putU16(uint8_t* p, uint16_t v) {
     p[0] = (uint8_t)(v & 0xFF);
@@ -162,6 +162,7 @@ static void feedGame() {
     f[33] = IG_ON;               // ignition
     f[34] = 1;                   // engine running
     putU16(&f[35], 200);         // ambient temp (20.0 C)
+    putU16(&f[37], 0);           // power
 
     uint8_t checksum = 0;
     for (int i = 1; i < FRAME_LENGTH - 1; i++) {

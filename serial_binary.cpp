@@ -7,7 +7,7 @@
 
 extern SInput s_input;
 
-#define FRAME_LENGTH 38
+#define FRAME_LENGTH 40
 static char rx_buf[FRAME_LENGTH];
 static size_t rx_pos = 0;
 static bool line_ready = false;
@@ -187,6 +187,7 @@ static void serialParse() {
     s_input.engine_running   = p[idx++] != 0;
 
     s_input.ambient_temp = parse_u16(&p[idx]); idx += 2;
+    idx += 2; // Power, not used here
 
     // Gear logic
     if (gearMode == GEAR_EXT_PARK) {

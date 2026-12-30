@@ -7,7 +7,7 @@
 
 extern SInput s_input;
 
-#define FRAME_LENGTH 40
+#define FRAME_LENGTH 41
 static char rx_buf[FRAME_LENGTH];
 static size_t rx_pos = 0;
 static bool line_ready = false;
@@ -169,6 +169,8 @@ static void serialParse() {
     s_input.checkered_flag   = flagsExt & (1UL << 5);
     s_input.limit_yellow     = flagsExt & (1UL << 6);
     s_input.limit_red        = flagsExt & (1UL << 7);
+
+    idx++; // showlights ext2, not used here
 
     s_input.fuel_injection   = parse_u16(&p[idx]); idx += 2;
     s_input.custom_light     = parse_u16(&p[idx]); idx += 2;
